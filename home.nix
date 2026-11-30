@@ -1,0 +1,11 @@
+{ config, pkgs, ... }:
+
+{
+  imports =
+    [
+    ./configuration.nix
+    ./packages.nix
+    ./shell.nix
+    ./firefox.nix
+    ];
+}
