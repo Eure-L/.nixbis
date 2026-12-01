@@ -18,11 +18,11 @@
     sshfs
     pciutils
     kdePackages.partitionmanager
+    kdePackages.krdc
 
     # IDEs
     vim
     vscodium
-  
   ];
 
   environment.sessionVariables = {

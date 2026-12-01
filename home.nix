@@ -7,5 +7,7 @@
     ./packages.nix
     ./shell.nix
     ./firefox.nix
+    ./tailscale.nix
+    ./openssh.nix
     ];
 }
