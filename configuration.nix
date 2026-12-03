@@ -21,6 +21,12 @@
     persistent = true;
   };
 
-  services.fwupd.enable = true;  #
+  # firmware updates
+  services.fwupd.enable = true; 
 
+  services.smartd = {
+    enable = true;
+    autodetect = true;   # monitor all disks, log to journal
+    devices = [ { device = "/dev/sda"; } ];
+  };
 }

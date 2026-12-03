@@ -24,6 +24,16 @@ Supplementary NixOS modules for this machine — not a standalone, flake, or hom
 - Firefox is managed via `programs.firefox.policies` in `firefox.nix`. Verify deployment in `/etc/firefox/policies/policies.json`, or in-browser via `about:support` ("Enterprise Policies").
 - `ExtensionSettings."*".installation_mode = "blocked"` blocks every add-on not explicitly listed — a wrong extension ID means the add-on is silently *blocked*, not installed. Keys must be the exact add-on ID from the XPI's `manifest.json` (`gecko.id`), not the vendor's email or AMO slug; note that `unzip`/`python3` are not installed (perl's `IO::Uncompress::Unzip` works on `.xpi` files). IDs containing `{...}` must be quoted as Nix attribute names.
 - UI/browser language: set `programs.firefox.languagePacks = [ "fr" ]` plus `"intl.locale.requested"` (UI) and `"intl.accept_languages"` (content language) in `policies.Preferences`.
+- Scam hardening (both locked prefs in `Preferences`):
+  - `"dom.webnotifications.enabled" = false` — sites can't even show the notification permission prompt; kills the fake "Votre PC est infecté" browser pop-up vector (pushed from the browser itself, survives tab close).
+  - `"network.proxy.type" = 0` — proxy settings inert and locked ("géré par votre organisation"); blocks the phone-scam walk-through of configuring a manual proxy. She has no legit proxy use; KRDP/Tailscale are system-level and unaffected.
+  - Firefox policy prefs only work inside `programs.firefox.policies.Preferences` in `firefox.nix` — placing one anywhere else (e.g. loose in a NixOS module) fails with "The option ... does not exist".
+
+## Printing (`printing.nix`)
+
+- Driverless printing only (CUPS + Avahi + ipp-usb): any IPP/AirPrint-era printer (roughly last 10 years) auto-discovers in Plasma's print settings; no vendor driver downloads, which are themselves a foistware/scam vector. Adding a printer is imperative (System Settings → Printers), printers come and go.
+- Discovery uses mDNS (multicast, `.local`, port 5353/udp, firewall opened LAN-only) — it bypasses `/etc/resolv.conf`/blocky **by design**, so DNS filtering does not break printing. This is expected, not a leak.
+- Pre-~2013 printers won't work without proprietary drivers (`services.printing.drivers`) — check the model before buying one.
 
 ## DNS filtering (`dns.nix`)
 
@@ -61,11 +71,14 @@ This machine (mom's laptop) must filter all DNS — ads, trackers, malware, phis
 ## Gotchas
 
 - Unfree is allowed globally (`nixpkgs.config.allowUnfree` in `/etc/nixos/configuration.nix`) — the JetBrains IDEs and VSCodium extensions need it; no per-module setting required.
-- `programs.nix-ld` (in `packages.nix`) lets precompiled/downloaded binaries run; if one fails on a missing library, add it to its `libraries` list.
+- `programs.nix-ld` (in `packages.nix`) is **commented out on purpose** — scam hardening: downloaded executables fail on missing libs instead of running. If a legit precompiled binary is ever needed, re-enable it and the full `libraries` list is preserved in the comments.
 - Scratch scripts live in `~/.local/bin` (enabled via `environment.localBinInPath` in `shell.nix`) — intentionally NOT versioned in this repo; stable scripts get promoted to `scripts.nix`.
 - `fusermount3` must be called by name (it resolves to the setuid wrapper in `/run/wrappers/bin`); pinning it to a store path yields a non-setuid binary that cannot unmount FUSE mounts.
 
 ## Maintenance (`configuration.nix`)
 
 - `system.autoUpgrade` runs weekly (persistent timer, catches up across shutdowns, **no reboot** — a reboot is never triggered automatically) plus `services.fwupd` for firmware updates. Mom never has to do anything.
+- `services.smartd` monitors all disks (DEVICESCAN via `autodetect`) and logs **to the journal only** — there is no mail alerting; the maintainer is the alert channel. Check during maintenance visits: `sudo smartctl -H /dev/sda` (`PASSED`), `journalctl -t smartd -b`, and `sudo smartctl -t short /dev/sda` for a self-test. The disk is a PNY CS900 240GB SSD (DRAM-less — treat any nonzero `Reallocated_Sector_Ct` as a backup-red-alert).
+- `smartmontools` must stay in `packages.nix`: the smartd module ships the daemon binary but does **not** put `smartctl` in PATH.
+- **TLP/charge thresholds were tried and reverted:** enabling TLP fails the build — it conflicts with `services.power-profiles-daemon`, which Plasma 6 sets `mkDefault true`. To reintroduce, also set `services.power-profiles-daemon.enable = false` explicitly. Currently charge thresholds are inactive (batteries charge to 100%).
 - Nix GC runs weekly and keeps generations only 30 days — don't rely on old generations for rollback.

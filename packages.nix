@@ -12,6 +12,7 @@
     tmux
     tree
     usbutils
+    smartmontools
     fastfetch
     fprintd
     ncdu
@@ -32,41 +33,41 @@
     ];
   };
 
-  programs.nix-ld = {
-    enable = true;
-    libraries = with pkgs; [
-      stdenv.cc.cc.lib
-      zlib
-      zstd
-      openssl
-      libxml2
-      glib
-      gtk3
-      nss
-      nspr
-      atk
-      cups
-      dbus
-      libdrm
-      libxkbcommon
-      mesa
-      alsa-lib
-      expat
-      libX11
-      libXcomposite
-      libXdamage
-      libXext
-      libXfixes
-      libXrandr
-      libXtst
-      libxcb
-      cairo
-      pango
-      gdk-pixbuf
-      libgbm
-      libglvnd
-    ];
-  };
+  # programs.nix-ld = {
+  #   enable = true;
+  #   libraries = with pkgs; [
+  #     stdenv.cc.cc.lib
+  #     zlib
+  #     zstd
+  #     openssl
+  #     libxml2
+  #     glib
+  #     gtk3
+  #     nss
+  #     nspr
+  #     atk
+  #     cups
+  #     dbus
+  #     libdrm
+  #     libxkbcommon
+  #     mesa
+  #     alsa-lib
+  #     expat
+  #     libX11
+  #     libXcomposite
+  #     libXdamage
+  #     libXext
+  #     libXfixes
+  #     libXrandr
+  #     libXtst
+  #     libxcb
+  #     cairo
+  #     pango
+  #     gdk-pixbuf
+  #     libgbm
+  #     libglvnd
+  #   ];
+  # };
 }
 
 

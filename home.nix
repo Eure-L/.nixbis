@@ -10,5 +10,6 @@
     ./tailscale.nix
     ./openssh.nix
     ./dns.nix
+    ./printing.nix
     ];
 }

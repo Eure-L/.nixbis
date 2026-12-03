@@ -93,9 +93,15 @@
         "browser.newtabpage.activity-stream.showSponsored" = lock-false;
         "browser.newtabpage.activity-stream.system.showSponsored" = lock-false;
         "browser.newtabpage.activity-stream.showSponsoredTopSites" = lock-false;
-
+        "dom.webnotifications.enabled" = lock-false;
         "intl.locale.requested" = "fr";
         "intl.accept_languages" = "fr-FR, fr, en-US, en";
+
+        # Manual proxy scam
+        "network.proxy.type" = { 
+          Value = 0; 
+          Status = "locked"; 
+        };
       };
     };
   };
