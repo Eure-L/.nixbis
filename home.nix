@@ -9,5 +9,6 @@
     ./firefox.nix
     ./tailscale.nix
     ./openssh.nix
+    ./dns.nix
     ];
 }

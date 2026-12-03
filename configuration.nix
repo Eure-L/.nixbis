@@ -1,6 +1,6 @@
 { config, pkgs, ... }:
 
-{  
+{
   nix = {
     gc = {
       automatic = true;
@@ -13,4 +13,14 @@
     enable = true;
     powerOnBoot = true;
   };
+
+  system.autoUpgrade = {
+    enable = true;
+    dates = "weekly";          
+    allowReboot = false;       
+    persistent = true;
+  };
+
+  services.fwupd.enable = true;  #
+
 }

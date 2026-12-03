@@ -8,4 +8,6 @@
   # Trust the tailnet interface so that services on this machine
   # (SSH, KRDP) are reachable by tailnet peers only.
   networking.firewall.trustedInterfaces = [ config.services.tailscale.interfaceName ];
+
+  services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
 }

@@ -25,6 +25,23 @@ Supplementary NixOS modules for this machine — not a standalone, flake, or hom
 - `ExtensionSettings."*".installation_mode = "blocked"` blocks every add-on not explicitly listed — a wrong extension ID means the add-on is silently *blocked*, not installed. Keys must be the exact add-on ID from the XPI's `manifest.json` (`gecko.id`), not the vendor's email or AMO slug; note that `unzip`/`python3` are not installed (perl's `IO::Uncompress::Unzip` works on `.xpi` files). IDs containing `{...}` must be quoted as Nix attribute names.
 - UI/browser language: set `programs.firefox.languagePacks = [ "fr" ]` plus `"intl.locale.requested"` (UI) and `"intl.accept_languages"` (content language) in `policies.Preferences`.
 
+## DNS filtering (`dns.nix`)
+
+This machine (mom's laptop) must filter all DNS — ads, trackers, malware, phishing, porn — with zero user interaction, on any wifi network.
+
+- **Architecture: blocky is the sole resolver.** Apps → `/etc/resolv.conf` (`nameserver 127.0.0.1`, written by NixOS) → blocky on `127.0.0.1:53` → encrypted DoH upstreams (`dns.sb`, `cloudflare-dns.com`). All filtering is local (4 denylists ≈ 1.24M domains), so the ISP can't see or tamper with lookups. Blocked domains return NXDOMAIN (`blockType = "nxDomain"`).
+- **Blocky owns everything list-related natively**: downloads, 4h refresh, hot reload, disk cache in `/var/lib/blocky` (a failed refresh keeps the previous list).
+- **The boot-ordering override is load-bearing** (`systemd.services.blocky.after = [ "network-online.target" ]`): the NixOS module only has `wants` (which orders nothing), so without this, blocky races the wifi at boot, all denylist downloads fail, and it runs **unfiltered** until the next refresh. Expect blocky (and first DNS lookups) to start a few seconds after boot, once wifi associates — intentional.
+- **Three programs could own resolv.conf; all but NixOS are muzzled on purpose. Do not re-enable any of them:**
+  - `services.resolved` must stay **disabled** — with it, NetworkManager registers the ISP's DHCP DNS per-link and apps bypass blocky.
+  - `networking.networkmanager.dns = lib.mkForce "none"` — NM must never write resolv.conf. (`dns=none` does NOT stop NM registering per-link DNS with resolved — that's why resolved had to go, not just NM's dns setting.)
+  - `services.tailscale.extraSetFlags = [ "--accept-dns=false" ]` (`tailscale.nix`) — with resolved and NM DNS management both gone, tailscaled takes over resolv.conf in "direct" mode and writes MagicDNS (`100.100.100.100`) in as primary, making DNS depend on tailscaled being up. `CorpDNS: false` is now persisted; never use 100.100.100.100 as a future AdGuard address.
+- Firefox DoH is locked off in `firefox.nix` (`DNSOverHTTPS = { Enabled = false; Locked = true; }`) — otherwise Firefox bypasses local filtering entirely.
+- **Verify** (also after any rebuild touching DNS): `cat /etc/resolv.conf` (only `127.0.0.1`), `tailscale debug prefs | grep CorpDNS` (`false`), `journalctl -u blocky -b | grep 'group import finished'` (4 lists, no "Can't download file"), `host pornhub.com` → NXDOMAIN, `host wikipedia.org` → resolves.
+- **Diagnostics history — do not reintroduce:** stale openresolv registrations live in `/run/resolvconf` (tmpfs) and survive rebuilds/rollbacks; cleared by reboot or `sudo resolvconf -d tailscaled`. "network is unreachable" errors from blocky in the ~30–60s after a switch/reboot are transient (wifi reassociation) — not breakage, don't roll back for them.
+- Known accepted limitation: captive-portal wifi may be hard to use (DoH blocked before login).
+- Future plan: an AdGuard Home server on the tailnet — when it exists, add its real tailnet IP to blocky's `upstreams.groups.default` (never 100.100.100.100).
+
 ## Remote access (`tailscale.nix`, `openssh.nix` + Plasma Remote Desktop)
 
 ### KRDP — Plasma's built-in Remote Desktop (primary remote control)
@@ -47,4 +64,8 @@ Supplementary NixOS modules for this machine — not a standalone, flake, or hom
 - `programs.nix-ld` (in `packages.nix`) lets precompiled/downloaded binaries run; if one fails on a missing library, add it to its `libraries` list.
 - Scratch scripts live in `~/.local/bin` (enabled via `environment.localBinInPath` in `shell.nix`) — intentionally NOT versioned in this repo; stable scripts get promoted to `scripts.nix`.
 - `fusermount3` must be called by name (it resolves to the setuid wrapper in `/run/wrappers/bin`); pinning it to a store path yields a non-setuid binary that cannot unmount FUSE mounts.
+
+## Maintenance (`configuration.nix`)
+
+- `system.autoUpgrade` runs weekly (persistent timer, catches up across shutdowns, **no reboot** — a reboot is never triggered automatically) plus `services.fwupd` for firmware updates. Mom never has to do anything.
 - Nix GC runs weekly and keeps generations only 30 days — don't rely on old generations for rollback.

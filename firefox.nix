@@ -31,6 +31,13 @@
 
       SearchBar = "unified";
 
+      # Use the system resolver (filtered DNS). Firefox's own DoH would
+      # bypass both AdGuard Home and the local dnscrypt-proxy entirely.
+      DNSOverHTTPS = {
+        Enabled = false;
+        Locked = true;
+      };
+
       EnableTrackingProtection = {
         Value = true;
         Locked = true;
